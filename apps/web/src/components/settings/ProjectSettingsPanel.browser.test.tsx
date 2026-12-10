@@ -9,9 +9,11 @@ import {
   DEFAULT_SERVER_SETTINGS,
   EnvironmentId,
   ProjectId,
+  ProviderDriverKind,
   ProviderInstanceId,
   type AuthEnvironmentScope,
   type AuthSessionState,
+  type ServerProvider,
 } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
@@ -34,6 +36,7 @@ type SessionResult = AsyncResult.AsyncResult<AuthSessionState, Error>;
 const state = vi.hoisted(() => ({
   sessions: new Map<EnvironmentId, Atom.Writable<SessionResult>>(),
   projects: [] as Project[],
+  providers: new Map<EnvironmentId, readonly ServerProvider[]>(),
   update:
     vi.fn<
       (request: {
@@ -73,6 +76,7 @@ vi.mock(import("~/state/environments"), async (original) => ({
   readEnvironment: ((id: EnvironmentId) =>
     environments.find((environment) => environment.environmentId === id) ?? null) as never,
   usePrimaryEnvironmentId: () => primaryId,
+  useEnvironmentProviders: () => state.providers,
 }));
 vi.mock(import("~/state/entities"), async (original) => ({
   ...(await original()),
@@ -178,6 +182,7 @@ function deferred<T>() {
 
 function setup() {
   vi.clearAllMocks();
+  state.providers.clear();
   state.sessions.clear();
   for (const id of [primaryId, remoteId])
     state.sessions.set(id, Atom.make<SessionResult>(writable()).pipe(Atom.keepAlive));
@@ -346,6 +351,43 @@ describe("project organization", () => {
       [remoteId, true],
     ]);
   });
+});
+
+it("keeps accounts selected for Auto in the configured checkout", async () => {
+  setup();
+  const storageKey = `quota-router:v1:${primaryId}:${state.projects[0]!.id}`;
+  using _storage = { [Symbol.dispose]: () => localStorage.removeItem(storageKey) };
+  state.providers.set(primaryId, [
+    {
+      driver: ProviderDriverKind.make("codex"),
+      instanceId,
+      enabled: true,
+      installed: true,
+      version: null,
+      status: "ready",
+      auth: { status: "authenticated" },
+      checkedAt: "2026-01-01T00:00:00.000Z",
+      models: [{ slug: "gpt-5-codex", name: "GPT-5 Codex", isCustom: false, capabilities: null }],
+      slashCommands: [],
+      skills: [],
+    },
+  ]);
+  await using _screen = await mountSettings({ project: projectKey(), machine: primaryId });
+  const auto = page.getByRole("switch", { name: "Auto by quota" });
+  await expect.element(auto).toBeDisabled();
+  page.getByRole("switch", { name: "Include Codex in Auto" }).element().focus();
+  await userEvent.keyboard(" ");
+  await expect
+    .element(page.getByRole("combobox", { name: "Model for Codex in Auto" }))
+    .toHaveTextContent("GPT-5 Codex");
+  auto.element().focus();
+  await userEvent.keyboard(" ");
+  await expect.element(auto).toBeChecked();
+  expect(JSON.parse(localStorage.getItem(storageKey) ?? "null")).toMatchObject({
+    enabled: true,
+    targets: [{ instanceId, model: "gpt-5-codex" }],
+  });
+  expect(localStorage.getItem(`quota-router:v1:${remoteId}:${state.projects[1]!.id}`)).toBeNull();
 });
 
 describe("project settings permissions", () => {

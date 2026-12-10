@@ -20,7 +20,6 @@ import {
 import { type UnifiedSettings } from "@t3tools/contracts/settings";
 import { getComposerPromptInjectionState, getComposerProviderState } from "./composerProviderState";
 import { resolveComposerProviderSelection } from "../ChatView.logic";
-import { createModelSelection } from "@t3tools/shared/model";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { chooseQuotaRoute, type QuotaRoutingSettings } from "./quotaRouting";
 import { refreshUsageLimits } from "@t3tools/client-runtime/state/usage";
@@ -127,11 +126,6 @@ export function useComposerProviderModel(
     promptInjectionState,
     modelOptions: modelState.modelOptions?.[selectedInstanceId],
   });
-  const manualModelSelection = createModelSelection(
-    selectedInstanceId,
-    modelState.selectedModel,
-    manualProviderState.modelOptionsForDispatch,
-  );
   const quotaRoute = input.quotaRouting
     ? chooseQuotaRoute(input.quotaRouting, providerInstanceEntries, Date.parse(`${minute}Z`))
     : null;
@@ -147,7 +141,6 @@ export function useComposerProviderModel(
   return {
     providerInstanceEntries,
     ...selection,
-    manualModelSelection,
     quotaRoute,
     selectedProviderEntry: routedProvider ?? selection.selectedProviderEntry,
     selectedInstanceId: routedProvider?.instanceId ?? selectedInstanceId,

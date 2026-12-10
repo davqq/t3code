@@ -1458,6 +1458,13 @@ const SETTINGS_SEARCH_ITEMS = [
     scope: "project-defaults",
   },
   {
+    id: "quota-routing",
+    title: msg("Auto by quota"),
+    to: "/settings/projects",
+    scope: "project-defaults",
+    searchTerms: [msg("account model usage limit session weekly reserve reset router")],
+  },
+  {
     id: "project-actions",
     title: msg("Actions"),
     to: "/settings/projects",

@@ -1,11 +1,14 @@
-import { ModelSelection } from "@t3tools/contracts";
+import { ModelSelection, type EnvironmentId, type ProjectId } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 
+import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { isProviderInstancePickerReady, type ProviderInstanceEntry } from "../../providerInstances";
 
-export const QuotaRoutingSettings = Schema.Struct({
+export const QUOTA_RESERVE_OPTIONS = [5, 10, 15, 20, 30, 50] as const;
+
+const QuotaRoutingSettings = Schema.Struct({
   enabled: Schema.Boolean,
-  minimumRemaining: Schema.Literals([5, 10, 15, 20, 30, 50]),
+  minimumRemaining: Schema.Literals(QUOTA_RESERVE_OPTIONS),
   targets: Schema.Array(ModelSelection),
 });
 
@@ -16,6 +19,14 @@ export const DEFAULT_QUOTA_ROUTING: QuotaRoutingSettings = {
   minimumRemaining: 15,
   targets: [],
 };
+
+export function useQuotaRoutingSettings(environmentId: EnvironmentId, projectId: ProjectId | null) {
+  return useLocalStorage(
+    `quota-router:v1:${environmentId}:${projectId ?? ""}`,
+    DEFAULT_QUOTA_ROUTING,
+    QuotaRoutingSettings,
+  );
+}
 
 export function chooseQuotaRoute(
   settings: QuotaRoutingSettings,

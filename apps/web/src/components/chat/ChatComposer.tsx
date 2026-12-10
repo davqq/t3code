@@ -335,8 +335,7 @@ import {
   useProviderRuntimeModeLimits,
 } from "../../state/runtimeModeLimits";
 import { useComposerProviderModel } from "./useComposerProviderModel";
-import { useLocalStorage } from "../../hooks/useLocalStorage";
-import { DEFAULT_QUOTA_ROUTING, QuotaRoutingSettings } from "./quotaRouting";
+import { useQuotaRoutingSettings } from "./quotaRouting";
 import { QuotaRoutingControls } from "./QuotaRoutingControls";
 import { useComposerImageGroups } from "./useComposerImageGroups";
 import { type QueuedMessageStashMove, useComposerStash } from "./useComposerStash";
@@ -1125,11 +1124,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     supportsAttachmentUploads,
   ]);
 
-  const [quotaRouting, setQuotaRouting] = useLocalStorage(
-    `quota-router:v1:${environmentId}:${activeProjectId ?? ""}`,
-    DEFAULT_QUOTA_ROUTING,
-    QuotaRoutingSettings,
-  );
+  const [quotaRouting] = useQuotaRoutingSettings(environmentId, activeProjectId);
   const [manualQuotaDraft, setManualQuotaDraft] = useState<DraftId | null>(null);
   const quotaRoutingAvailable =
     routeKind === "draft" &&
@@ -1147,15 +1142,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       onProviderModelSelect(...args);
     },
   );
-  const changeQuotaRoutingStable = useStableCallback((enabled: boolean) => {
+  const restoreAutoForDraft = useStableCallback(() => {
     setManualQuotaDraft(null);
-    if (enabled) handleMultipleModelSelectionsChangeStable(null);
-    setQuotaRouting((current) => ({ ...current, enabled }));
+    handleMultipleModelSelectionsChangeStable(null);
   });
 
   const {
     providerInstanceEntries,
-    manualModelSelection,
     quotaRoute,
     selectedProviderEntry,
     lockedContinuationGroupKey,
@@ -3129,15 +3122,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         onProviderModelSelect={selectManualModelStable}
         quotaRoutingActive={quotaRoutingActive}
         quotaRoutingControls={
-          quotaRoutingAvailable ? (
+          quotaRoutingAvailable && quotaRouting.enabled ? (
             <QuotaRoutingControls
-              settings={quotaRouting}
               active={quotaRoutingActive}
               route={quotaRoute}
-              selectedModel={manualModelSelection}
-              entries={providerInstanceEntries}
-              onSettingsChange={setQuotaRouting}
-              onToggle={changeQuotaRoutingStable}
+              onRestoreAuto={restoreAutoForDraft}
             />
           ) : null
         }
