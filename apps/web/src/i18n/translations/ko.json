@@ -22018,5 +22018,15 @@
   "ca834f7ebabb9f37": [["label"], ": 계정 ", ["accounts"], "개에서 ", ["used"], "% 사용"],
   "39b83a62239554fc": "사용량 한도 막대 방향을 기본값으로 재설정",
   "1d28859f957f9a4b": "사용",
-  "4817dcff4ca87b3a": ["지금까지 ", ["elapsed"], "% 사용"]
+  "4817dcff4ca87b3a": ["지금까지 ", ["elapsed"], "% 사용"],
+  "7460530e38502d9f": "Auto needs a saved model with current limits and enough quota.",
+  "8b191c0afac76e5a": [["account"], " · ", ["model"], " · resets at ", ["reset"]],
+  "a7f83cda533b9765": "No saved model has enough current quota.",
+  "81bb3439982b236a": "Use the saved account with the earliest session reset.",
+  "180fcbc3c058942e": "Auto by quota",
+  "92f7bfd3b37da7dd": ["Remove ", ["account"], " from Auto"],
+  "f60007e592f5c94e": "Minimum quota",
+  "8310aa035a31b34a": "Auto by quota",
+  "3393bc346e7a06e6": "Save selected model for Auto",
+  "bb10b03a48bc7439": "Minimum quota"
 }

@@ -335,6 +335,9 @@ import {
   useProviderRuntimeModeLimits,
 } from "../../state/runtimeModeLimits";
 import { useComposerProviderModel } from "./useComposerProviderModel";
+import { useLocalStorage } from "../../hooks/useLocalStorage";
+import { DEFAULT_QUOTA_ROUTING, QuotaRoutingSettings } from "./quotaRouting";
+import { QuotaRoutingControls } from "./QuotaRoutingControls";
 import { useComposerImageGroups } from "./useComposerImageGroups";
 import { type QueuedMessageStashMove, useComposerStash } from "./useComposerStash";
 import { useComposerContextImport } from "./useComposerContextImport";
@@ -1122,8 +1125,38 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     supportsAttachmentUploads,
   ]);
 
+  const [quotaRouting, setQuotaRouting] = useLocalStorage(
+    `quota-router:v1:${environmentId}:${activeProjectId ?? ""}`,
+    DEFAULT_QUOTA_ROUTING,
+    QuotaRoutingSettings,
+  );
+  const [manualQuotaDraft, setManualQuotaDraft] = useState<DraftId | null>(null);
+  const quotaRoutingAvailable =
+    routeKind === "draft" &&
+    draftId !== null &&
+    activeProjectId !== null &&
+    lockedProvider === null;
+  const quotaRoutingActive =
+    quotaRoutingAvailable &&
+    quotaRouting.enabled &&
+    manualQuotaDraft !== draftId &&
+    multipleModelSelections === null;
+  const selectManualModelStable = useStableCallback(
+    (...args: Parameters<ChatComposerProps["onProviderModelSelect"]>) => {
+      if (quotaRoutingAvailable && quotaRouting.enabled) setManualQuotaDraft(draftId);
+      onProviderModelSelect(...args);
+    },
+  );
+  const changeQuotaRoutingStable = useStableCallback((enabled: boolean) => {
+    setManualQuotaDraft(null);
+    if (enabled) handleMultipleModelSelectionsChangeStable(null);
+    setQuotaRouting((current) => ({ ...current, enabled }));
+  });
+
   const {
     providerInstanceEntries,
+    manualModelSelection,
+    quotaRoute,
     selectedProviderEntry,
     lockedContinuationGroupKey,
     unavailableProviderInstanceId,
@@ -1135,6 +1168,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     composerProviderState,
   } = useComposerProviderModel({
     providerStatuses,
+    environmentId,
+    quotaRouting: quotaRoutingActive ? quotaRouting : null,
     settings,
     activeProjectId,
     threadRef: composerDraftTarget,
@@ -1203,11 +1238,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       ? undefined
       : clampManagedRuntimeMode(managedPolicy, compatibleRuntimeMode, compatibleRuntimeModes);
 
-  const providerSendBlockReason = getAntigravitySendBlockReason(
-    selectedProviderEntry?.snapshot,
-    selectedModel,
-    m,
-  );
+  const providerSendBlockReason =
+    quotaRoutingActive && quotaRoute === null
+      ? gt`Auto needs a saved model with current limits and enough quota.`
+      : getAntigravitySendBlockReason(selectedProviderEntry?.snapshot, selectedModel, m);
   const sendDisabledReason =
     externalSendDisabledReason ??
     (multipleModelSelections?.length === 0 ? gt`Select at least one model.` : null) ??
@@ -3092,7 +3126,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         multipleModelSelections={multipleModelSelections}
         onMultipleModelSelectionsChange={handleMultipleModelSelectionsChangeStable}
         selectedModelSelection={selectedModelSelection}
-        onProviderModelSelect={onProviderModelSelect}
+        onProviderModelSelect={selectManualModelStable}
+        quotaRoutingActive={quotaRoutingActive}
+        quotaRoutingControls={
+          quotaRoutingAvailable ? (
+            <QuotaRoutingControls
+              settings={quotaRouting}
+              active={quotaRoutingActive}
+              route={quotaRoute}
+              selectedModel={manualModelSelection}
+              entries={providerInstanceEntries}
+              onSettingsChange={setQuotaRouting}
+              onToggle={changeQuotaRoutingStable}
+            />
+          ) : null
+        }
         activeThreadModelSelection={activeThreadModelSelection}
         selectedModelForPickerWithCustomFallback={selectedModelForPickerWithCustomFallback}
         lockedProvider={lockedProvider}
@@ -4182,7 +4230,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             : null,
         providerAvailable:
           multipleModelSelections !== null ||
-          (!noProviderAvailable && providerSendBlockReason === null),
+          (!noProviderAvailable &&
+            providerSendBlockReason === null &&
+            (quotaRoute === null || quotaRoute.validUntil > Date.now())),
         selectedProvider,
         selectedModel,
         selectedProviderModels,
@@ -4267,6 +4317,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       routeKind,
       noProviderAvailable,
       providerSendBlockReason,
+      quotaRoute,
       selectedPromptEffort,
       selectedProvider,
       selectedProviderModels,
