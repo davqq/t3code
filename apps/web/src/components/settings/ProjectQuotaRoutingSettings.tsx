@@ -1,13 +1,13 @@
-import type { EnvironmentId, ProjectId, ProviderInstanceId } from "@t3tools/contracts";
-import type { UnifiedSettings } from "@t3tools/contracts/settings";
+import type { EnvironmentId, ProjectId, ServerSettings } from "@t3tools/contracts";
 import { pickModelSelection } from "@t3tools/shared/model";
 import { useGT } from "gt-react";
+import { useState } from "react";
 
+import { useMergedSettings } from "../../hooks/useSettings";
 import { getAppModelOptionsForInstance } from "../../modelSelection";
 import {
   getDefaultProviderInstanceModel,
   providerInstanceEntriesFor,
-  type ProviderInstanceEntry,
 } from "../../providerInstances";
 import { useEnvironmentProviders } from "../../state/environments";
 import { EMPTY_SERVER_PROVIDERS } from "../../state/server";
@@ -16,8 +16,7 @@ import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../
 import { Switch } from "../ui/switch";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
 import { useOptionalSettingsScope, useSettingsScope } from "./SettingsScopeContext";
-import { useScopedModelDisabledReason } from "./useScopedModelAvailability";
-import { useScopedSettings } from "./useScopedSettings";
+import { scopedSettingsTargetMember } from "./scopedSettings";
 
 export function ProjectQuotaRoutingSettings() {
   const scope = useOptionalSettingsScope();
@@ -26,48 +25,78 @@ export function ProjectQuotaRoutingSettings() {
 
 function ScopedProjectQuotaRoutingSettings() {
   const gt = useGT();
-  const { target, targets } = useSettingsScope();
-  const providers = useEnvironmentProviders();
-  const settings = useScopedSettings();
-  const entries = providerInstanceEntriesFor(
-    (target ? providers.get(target.environmentId) : undefined) ?? EMPTY_SERVER_PROVIDERS,
-    settings,
-    target?.projectId ?? null,
-  );
-  const getModelDisabledReason = useScopedModelDisabledReason(settings, entries);
-  if (!target?.projectId) return null;
-  if (targets.length > 1) {
-    return (
-      <SettingsSection id="quota-routing" title={gt`Auto by quota`}>
-        <SettingsRow title={gt`Select one checkout to set up Auto.`} />
-      </SettingsSection>
-    );
-  }
+  const { scope, target, targets } = useSettingsScope();
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const checkouts = targets.flatMap((candidate) => {
+    if (!candidate.projectId) return [];
+    const member = scopedSettingsTargetMember(scope, candidate);
+    return [
+      {
+        ...candidate,
+        projectId: candidate.projectId,
+        key: JSON.stringify([candidate.environmentId, candidate.projectId]),
+        label: member ? `${candidate.label} · ${member.workspaceRoot}` : candidate.label,
+      },
+    ];
+  });
+  const selected =
+    checkouts.find((checkout) => checkout.key === selectedKey) ??
+    checkouts.find(
+      (checkout) =>
+        checkout.environmentId === target?.environmentId && checkout.projectId === target.projectId,
+    ) ??
+    checkouts[0];
+  if (!selected) return null;
+
   return (
-    <QuotaRoutingSettingsForCheckout
-      environmentId={target.environmentId}
-      projectId={target.projectId}
-      settings={settings}
-      entries={entries}
-      getModelDisabledReason={getModelDisabledReason}
-    />
+    <SettingsSection id="quota-routing" title={gt`Auto by quota`}>
+      {checkouts.length > 1 ? (
+        <SettingsRow
+          title={gt`Checkout for Auto`}
+          description={gt`Auto settings apply to the selected checkout.`}
+          control={
+            <Select value={selected.key} onValueChange={setSelectedKey}>
+              <SelectTrigger size="sm" aria-label={gt`Checkout for Auto`}>
+                <SelectValue>{selected.label}</SelectValue>
+              </SelectTrigger>
+              <SelectPopup align="end">
+                {checkouts.map((checkout) => (
+                  <SelectItem key={checkout.key} value={checkout.key}>
+                    {checkout.label}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+          }
+        />
+      ) : null}
+      <QuotaRoutingSettingsForCheckout
+        key={selected.key}
+        environmentId={selected.environmentId}
+        projectId={selected.projectId}
+        serverSettings={selected.settings}
+      />
+    </SettingsSection>
   );
 }
 
 function QuotaRoutingSettingsForCheckout({
   environmentId,
   projectId,
-  settings,
-  entries,
-  getModelDisabledReason,
+  serverSettings,
 }: {
   environmentId: EnvironmentId;
   projectId: ProjectId;
-  settings: UnifiedSettings;
-  entries: readonly ProviderInstanceEntry[];
-  getModelDisabledReason: (instanceId: ProviderInstanceId, model: string) => string | null;
+  serverSettings: ServerSettings;
 }) {
   const gt = useGT();
+  const providers = useEnvironmentProviders();
+  const settings = useMergedSettings(serverSettings);
+  const entries = providerInstanceEntriesFor(
+    providers.get(environmentId) ?? EMPTY_SERVER_PROVIDERS,
+    settings,
+    projectId,
+  );
   const [routing, setRouting] = useQuotaRoutingSettings(environmentId, projectId);
   const accountIds = new Set([
     ...entries
@@ -83,7 +112,7 @@ function QuotaRoutingSettingsForCheckout({
   ]);
 
   return (
-    <SettingsSection id="quota-routing" title={gt`Auto by quota`}>
+    <>
       <SettingsRow
         title={gt`Enable for new threads`}
         description={gt`Choose the included account with the earliest session reset and enough quota. Saved on this device.`}
@@ -128,11 +157,12 @@ function QuotaRoutingSettingsForCheckout({
         const entry = entries.find((candidate) => candidate.instanceId === instanceId);
         const account = entry?.displayName ?? instanceId;
         const target = routing.targets.find((candidate) => candidate.instanceId === instanceId);
-        const models = entry?.enabled
-          ? getAppModelOptionsForInstance(settings, entry, target?.model).filter(
-              (model) => !model.isUnavailable && !getModelDisabledReason(instanceId, model.slug),
-            )
-          : [];
+        const models =
+          entry?.enabled && entry.isAvailable
+            ? getAppModelOptionsForInstance(settings, entry, target?.model).filter(
+                (model) => !model.isUnavailable,
+              )
+            : [];
         const defaultSlug = entry
           ? getDefaultProviderInstanceModel([entry.snapshot], instanceId)
           : undefined;
@@ -191,6 +221,6 @@ function QuotaRoutingSettingsForCheckout({
         );
       })}
       {accountIds.size === 0 ? <SettingsRow title={gt`No signed-in accounts available`} /> : null}
-    </SettingsSection>
+    </>
   );
 }

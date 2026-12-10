@@ -353,26 +353,28 @@ describe("project organization", () => {
   });
 });
 
-it("keeps accounts selected for Auto in the configured checkout", async () => {
+it("configures Auto from the grouped project and keeps checkout choices independent", async () => {
   setup();
   const storageKey = `quota-router:v1:${primaryId}:${state.projects[0]!.id}`;
   using _storage = { [Symbol.dispose]: () => localStorage.removeItem(storageKey) };
-  state.providers.set(primaryId, [
-    {
-      driver: ProviderDriverKind.make("codex"),
-      instanceId,
-      enabled: true,
-      installed: true,
-      version: null,
-      status: "ready",
-      auth: { status: "authenticated" },
-      checkedAt: "2026-01-01T00:00:00.000Z",
-      models: [{ slug: "gpt-5-codex", name: "GPT-5 Codex", isCustom: false, capabilities: null }],
-      slashCommands: [],
-      skills: [],
-    },
-  ]);
-  await using _screen = await mountSettings({ project: projectKey(), machine: primaryId });
+  const provider: ServerProvider = {
+    driver: ProviderDriverKind.make("codex"),
+    instanceId,
+    enabled: true,
+    installed: true,
+    version: null,
+    status: "ready",
+    auth: { status: "authenticated" },
+    checkedAt: "2026-01-01T00:00:00.000Z",
+    models: [{ slug: "gpt-5-codex", name: "GPT-5 Codex", isCustom: false, capabilities: null }],
+    slashCommands: [],
+    skills: [],
+  };
+  state.providers.set(primaryId, [provider]);
+  state.providers.set(remoteId, [{ ...provider, displayName: "Remote Codex" }]);
+  await using _screen = await mountSettings({ project: projectKey() });
+  const checkout = page.getByRole("combobox", { name: "Checkout for Auto" });
+  await expect.element(checkout).toHaveTextContent("primary · /work/primary");
   const auto = page.getByRole("switch", { name: "Auto by quota" });
   await expect.element(auto).toBeDisabled();
   page.getByRole("switch", { name: "Include Codex in Auto" }).element().focus();
@@ -387,6 +389,12 @@ it("keeps accounts selected for Auto in the configured checkout", async () => {
     enabled: true,
     targets: [{ instanceId, model: "gpt-5-codex" }],
   });
+  await userEvent.click(checkout);
+  await userEvent.click(page.getByRole("option", { name: "remote · /work/remote" }));
+  await expect.element(auto).toBeDisabled();
+  await expect
+    .element(page.getByRole("switch", { name: "Include Remote Codex in Auto" }))
+    .not.toBeChecked();
   expect(localStorage.getItem(`quota-router:v1:${remoteId}:${state.projects[1]!.id}`)).toBeNull();
 });
 

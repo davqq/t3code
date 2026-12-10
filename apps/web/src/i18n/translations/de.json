@@ -23293,7 +23293,6 @@
   "09c0ac5b47340e56": "Keiner der freigegebenen Accounts hat derzeit genug Kontingent.",
   "e92415f47878f00a": "Manuelle Modellwahl für diesen Chat.",
   "d6816d841afce305": "Auto verwenden",
-  "7591b14cecf4645c": "Wähle einen Checkout aus, um Auto einzurichten.",
   "ef52e45fcb313321": "Für neue Chats aktivieren",
   "4b7d4d847e896318": "Verwendet den freigegebenen Account mit dem frühesten Session-Reset und ausreichend Kontingent. Wird auf diesem Gerät gespeichert.",
   "5dd373341565a426": "Erforderliches Restkontingent im Session- und Wochenfenster.",
@@ -23302,5 +23301,7 @@
   "bb81b6dc2b940e63": ["Modell für ", ["account"], " in Auto"],
   "9959c8726797629d": [["account"], " für Auto freigeben"],
   "8e2c613a69e591a5": "Keine angemeldeten Accounts verfügbar",
-  "7611cb28c0c665b9": "Account Konto Modell Kontingent Limit Nutzung Session Woche Reserve Reset Router"
+  "7611cb28c0c665b9": "Account Konto Modell Kontingent Limit Nutzung Session Woche Reserve Reset Router",
+  "29444252d3cbbbdc": "Checkout für Auto",
+  "05882b4c14ca388d": "Die Auto-Einstellungen gelten für den ausgewählten Checkout."
 }
