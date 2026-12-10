@@ -23294,14 +23294,11 @@
   "e92415f47878f00a": "Manuelle Modellwahl für diesen Chat.",
   "d6816d841afce305": "Auto verwenden",
   "ef52e45fcb313321": "Für neue Chats aktivieren",
-  "4b7d4d847e896318": "Verwendet den freigegebenen Account mit dem frühesten Session-Reset und ausreichend Kontingent. Wird auf diesem Gerät gespeichert.",
   "5dd373341565a426": "Erforderliches Restkontingent im Session- und Wochenfenster.",
-  "a16d6702c354fab6": "Freigegebene Accounts",
-  "b9c07d3a10fd1bf9": "Gib die Accounts frei, die Auto verwenden darf. Jeder startet mit seinem Standardmodell.",
-  "bb81b6dc2b940e63": ["Modell für ", ["account"], " in Auto"],
-  "9959c8726797629d": [["account"], " für Auto freigeben"],
-  "8e2c613a69e591a5": "Keine angemeldeten Accounts verfügbar",
   "7611cb28c0c665b9": "Account Konto Modell Kontingent Limit Nutzung Session Woche Reserve Reset Router",
-  "29444252d3cbbbdc": "Checkout für Auto",
-  "05882b4c14ca388d": "Die Auto-Einstellungen gelten für den ausgewählten Checkout."
+  "7e674c603a0c836f": "Wähle für jeden freigegebenen Account ein Auto-Modell. Auto verwendet den geeigneten Account mit dem frühesten Session-Reset. Die Einstellungen werden auf diesem Gerät gespeichert.",
+  "049387f76a3f8b69": "Auto-Modell",
+  "e82147939dc21e56": "Wähle das Modell, das Auto für diesen Account verwenden soll.",
+  "ad810fa784c80ed7": "Von Auto ausgeschlossen",
+  "8856ad25611d6dc9": "Von Auto ausgeschlossen"
 }

@@ -1,4 +1,4 @@
-import { ModelSelection, type EnvironmentId, type ProjectId } from "@t3tools/contracts";
+import { ModelSelection, type EnvironmentId } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 
 import { useLocalStorage } from "../../hooks/useLocalStorage";
@@ -20,9 +20,9 @@ export const DEFAULT_QUOTA_ROUTING: QuotaRoutingSettings = {
   targets: [],
 };
 
-export function useQuotaRoutingSettings(environmentId: EnvironmentId, projectId: ProjectId | null) {
+export function useQuotaRoutingSettings(environmentId: EnvironmentId) {
   return useLocalStorage(
-    `quota-router:v1:${environmentId}:${projectId ?? ""}`,
+    `quota-router:v2:${environmentId}`,
     DEFAULT_QUOTA_ROUTING,
     QuotaRoutingSettings,
   );

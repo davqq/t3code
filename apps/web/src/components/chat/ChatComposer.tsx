@@ -1124,13 +1124,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     supportsAttachmentUploads,
   ]);
 
-  const [quotaRouting] = useQuotaRoutingSettings(environmentId, activeProjectId);
+  const [quotaRouting] = useQuotaRoutingSettings(environmentId);
   const [manualQuotaDraft, setManualQuotaDraft] = useState<DraftId | null>(null);
   const quotaRoutingAvailable =
-    routeKind === "draft" &&
-    draftId !== null &&
-    activeProjectId !== null &&
-    lockedProvider === null;
+    routeKind === "draft" && draftId !== null && lockedProvider === null;
   const quotaRoutingActive =
     quotaRoutingAvailable &&
     quotaRouting.enabled &&

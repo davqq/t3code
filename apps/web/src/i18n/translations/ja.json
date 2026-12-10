@@ -22195,14 +22195,11 @@
   "e92415f47878f00a": "Manual model for this thread.",
   "d6816d841afce305": "Use Auto",
   "ef52e45fcb313321": "Enable for new threads",
-  "4b7d4d847e896318": "Choose the included account with the earliest session reset and enough quota. Saved on this device.",
   "5dd373341565a426": "Required remaining quota in both the session and weekly windows.",
-  "a16d6702c354fab6": "Eligible accounts",
-  "b9c07d3a10fd1bf9": "Include the accounts Auto can use. Each starts with its default model.",
-  "bb81b6dc2b940e63": ["Model for ", ["account"], " in Auto"],
-  "9959c8726797629d": ["Include ", ["account"], " in Auto"],
-  "8e2c613a69e591a5": "No signed-in accounts available",
   "7611cb28c0c665b9": "account model usage limit session weekly reserve reset router",
-  "29444252d3cbbbdc": "Checkout for Auto",
-  "05882b4c14ca388d": "Auto settings apply to the selected checkout."
+  "7e674c603a0c836f": "Set an Auto model on each provider account you want to include. Auto uses the eligible account with the earliest session reset. Saved on this device.",
+  "049387f76a3f8b69": "Auto model",
+  "e82147939dc21e56": "Choose the model Auto should use for this account.",
+  "ad810fa784c80ed7": "Excluded from Auto",
+  "8856ad25611d6dc9": "Excluded from Auto"
 }

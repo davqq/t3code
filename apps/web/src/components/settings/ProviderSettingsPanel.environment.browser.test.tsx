@@ -249,6 +249,48 @@ async function setup() {
 }
 
 describe("EnvironmentProviderSettings routing", () => {
+  it("keeps independent Auto models for provider accounts on the environment", async () => {
+    await setup();
+    const storageKey = `quota-router:v2:${environmentId}`;
+    using _storage = { [Symbol.dispose]: () => localStorage.removeItem(storageKey) };
+    const personal = provider();
+    state.settings = {
+      ...DEFAULT_UNIFIED_SETTINGS,
+      providerInstances: {
+        [customId]: { driver: personal.driver, enabled: true, displayName: "Work" },
+      },
+    };
+    await setProviders([
+      personal,
+      {
+        ...personal,
+        instanceId: customId,
+        displayName: "Work",
+        models: [{ slug: "work-model", name: "Work model", isCustom: false, capabilities: null }],
+      },
+    ]);
+
+    await using personalScreen = await render(panel({ targetInstanceId: codexId }));
+    await userEvent.click(page.getByRole("combobox", { name: "Auto model" }));
+    await userEvent.click(page.getByRole("option", { name: "Chosen" }));
+    await personalScreen.unmount();
+
+    await using _work = await render(panel({ targetInstanceId: customId }));
+    const workModel = page.getByRole("combobox", { name: "Auto model" });
+    await expect.element(workModel).toHaveTextContent("Excluded from Auto");
+    await userEvent.click(workModel);
+    await userEvent.click(page.getByRole("option", { name: "Work model" }));
+    await userEvent.click(page.getByRole("switch", { name: "Auto by quota" }));
+
+    expect(JSON.parse(localStorage.getItem(storageKey) ?? "null")).toMatchObject({
+      enabled: true,
+      targets: [
+        { instanceId: codexId, model: "chosen" },
+        { instanceId: customId, model: "work-model" },
+      ],
+    });
+  });
+
   it("does not substitute another account when the requested instance was removed", async () => {
     await setup();
     await setProviders([provider()]);

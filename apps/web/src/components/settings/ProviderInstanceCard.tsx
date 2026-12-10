@@ -63,6 +63,7 @@ import {
   seedRowsDraft,
 } from "./ProviderSettingsForm";
 import { ProviderModelsSection } from "./ProviderModelsSection";
+import { ProviderQuotaRoutingModel } from "./ProviderQuotaRouting";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { ProviderAccentColorPicker } from "./ProviderAccentColorPicker";
 import { RedactedSensitiveText } from "./RedactedSensitiveText";
@@ -1475,6 +1476,14 @@ export function ProviderInstanceCard({
                 aria-label={gt`Usage access for ${{ provider: displayName }}`}
               />
             }
+          />
+        ) : null}
+        {environmentId !== undefined && driverOption !== undefined ? (
+          <ProviderQuotaRoutingModel
+            environmentId={environmentId}
+            instanceId={instanceId}
+            models={liveProvider?.models ?? []}
+            readOnly={readOnly}
           />
         ) : null}
       </SettingsSection>
