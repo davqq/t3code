@@ -14,7 +14,12 @@ export function QuotaRoutingControls({
 }) {
   const gt = useGT();
   const reset = route
-    ? new Date(route.resetsAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    ? new Date(route.resetsAt).toLocaleString([], {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      })
     : null;
 
   return (

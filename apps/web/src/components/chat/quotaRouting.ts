@@ -72,11 +72,12 @@ export function chooseQuotaRoute(
         (window.providerIds === undefined ||
           window.providerIds.includes(model.slug.split("/")[0] ?? "")),
     );
-    const session = windows.find((window) => window.kind === "session");
     const weekly = windows.find((window) => window.kind === "weekly");
-    if (!session || !weekly) return [];
+    if (!weekly) return [];
 
-    const resetsAt = Date.parse(session.resetsAt ?? "");
+    // Codex can report a weekly allowance as its only plan window.
+    const routingWindow = windows.find((window) => window.kind === "session") ?? weekly;
+    const resetsAt = Date.parse(routingWindow.resetsAt ?? "");
     const weeklyReset = Date.parse(weekly.resetsAt ?? "");
     if (
       !(resetsAt > now && weeklyReset > now) ||
@@ -85,7 +86,7 @@ export function chooseQuotaRoute(
       return [];
 
     const validUntil = Math.min(resetsAt, weeklyReset, Date.parse(limits.checkedAt) + 15 * 60_000);
-    return [{ entry, selection, resetsAt, validUntil, remaining: 100 - session.usedPercent }];
+    return [{ entry, selection, resetsAt, validUntil, remaining: 100 - routingWindow.usedPercent }];
   });
 
   return candidates.sort((a, b) => a.resetsAt - b.resetsAt || b.remaining - a.remaining)[0] ?? null;

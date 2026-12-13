@@ -20,7 +20,7 @@ export function ProviderQuotaRoutingSettings({
     <SettingsSection id="quota-routing" title={gt`Auto by quota`}>
       <SettingsRow
         title={gt`Enable for new threads`}
-        description={gt`Set an Auto model on each provider account you want to include. Auto uses the eligible account with the earliest session reset. Saved on this device.`}
+        description={gt`Set an Auto model on each account to include. Auto compares session reset times and uses the weekly reset for accounts without a session limit. Saved on this device.`}
         control={
           <Switch
             aria-label={gt`Auto by quota`}
@@ -32,7 +32,7 @@ export function ProviderQuotaRoutingSettings({
       />
       <SettingsRow
         title={gt`Minimum quota`}
-        description={gt`Required remaining quota in both the session and weekly windows.`}
+        description={gt`Minimum remaining quota in each reported limit. A weekly limit is required.`}
         control={
           <Select
             value={routing.minimumRemaining}
